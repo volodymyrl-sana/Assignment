@@ -6,7 +6,7 @@ import type {
   UseFormValidationReturn,
 } from '../types/form';
 
-function runValidators<T extends Record<string, string>>(
+function runValidators<T extends Record<string, any>>(
   field: keyof T & string,
   values: T,
   schema: ValidationSchema<T>,
@@ -14,13 +14,13 @@ function runValidators<T extends Record<string, string>>(
   const validators = schema[field];
   if (!validators) return null;
   for (const validate of validators) {
-    const error = validate(values[field], values);
+    const error = validate((values as any)[field], values as any);
     if (error !== null) return error;
   }
   return null;
 }
 
-function buildErrors<T extends Record<string, string>>(
+function buildErrors<T extends Record<string, any>>(
   values: T,
   schema: ValidationSchema<T>,
 ): FormErrors<T> {
@@ -30,7 +30,7 @@ function buildErrors<T extends Record<string, string>>(
   }, {} as FormErrors<T>);
 }
 
-export function useFormValidation<T extends Record<string, string>>(
+export function useFormValidation<T extends Record<string, any>>(
   initialValues: T,
   schema: ValidationSchema<T>,
 ): UseFormValidationReturn<T> {
@@ -62,9 +62,9 @@ export function useFormValidation<T extends Record<string, string>>(
   const handleChange = useCallback(
     (e: FormChangeEvent) => {
       const { name, value } = e.target;
-      const next = { ...valuesRef.current, [name as keyof T]: value } as T;
-      setValues(next);
-      setErrors(buildErrors(next, schema));
+      (valuesRef.current as any)[name] = value;
+      setValues(valuesRef.current);
+      setErrors(buildErrors(valuesRef.current, schema));
     },
     [schema],
   );

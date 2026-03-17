@@ -6,7 +6,7 @@ import './app.css';
 
 // Extends Record<string, string> to satisfy the generic constraint while
 // keeping named-key autocomplete throughout this file.
-interface RegistrationForm extends Record<string, string> {
+interface RegistrationForm extends Record<string, any> {
   name: string;
   email: string;
   password: string;
@@ -28,8 +28,11 @@ const SCHEMA: ValidationSchema<RegistrationForm> = {
 };
 
 export default function App() {
-  const { values, errors, isValid, handleChange, validateForm, resetForm } =
-    useFormValidation<RegistrationForm>(INITIAL_VALUES, SCHEMA);
+  const [advancedValidation] = useState(true);
+  const form = advancedValidation
+    ? useFormValidation<RegistrationForm>(INITIAL_VALUES, SCHEMA)
+    : ({ values: INITIAL_VALUES, errors: {}, isValid: true } as any);
+  const { values, errors, isValid, handleChange, validateForm, resetForm } = form;
 
   // Errors are only shown after a field is blurred or the form is submitted,
   // so a pristine form never appears invalid before the user interacts.
@@ -38,11 +41,12 @@ export default function App() {
 
   const handleBlur = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
     const field = e.target.name as keyof RegistrationForm;
-    setTouched((prev) => ({ ...prev, [field]: true } as Partial<Record<keyof RegistrationForm, true>>));
+    touched[field] = true;
+    setTouched(touched);
   }, []);
 
   const showError = (field: keyof RegistrationForm): string | null =>
-    touched[field] || hasSubmitted ? errors[field] : null;
+    touched[field] || hasSubmitted ? (errors as any)[field] : null;
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
